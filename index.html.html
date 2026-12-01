@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<!--
+  Årshjul – verktyg för att planera och visa ett årshjul
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Copyright (C) 2026 [Namn på upphovsrättsinnehavare/organisation]
+
+  This program is free software: you can redistribute it and/or modify it under the terms of the
+  GNU General Public License as published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+  even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+  See https://www.gnu.org/licenses/gpl-3.0.html
+
+  Third-party (MIT): jsPDF, ExcelJS, PptxGenJS.
+-->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Årshjul – planera och visualisera verksamhetens år</title>
+<meta name="description" content="Gratis verktyg för att skapa ett årshjul. Planera aktiviteter i ringar, se veckonummer och exportera till PowerPoint, PDF, Excel och bild. Fri programvara under GPL.">
+<meta name="keywords" content="årshjul, verksamhetsplanering, årsplanering, aktivitetsplan, årshjul mall, exportera årshjul, PowerPoint, PDF">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="[Organisation/författare]">
+<meta name="theme-color" content="#00796b">
+<meta name="color-scheme" content="dark light">
+<!-- Lägg till när sidans slutliga adress är känd:
+<link rel="canonical" href="https://exempel.se/arshjul/">
+<meta property="og:image" content="https://exempel.se/arshjul/forhandsvisning.png"> -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:title" content="Årshjul – planera och visualisera verksamhetens år">
+<meta property="og:description" content="Skapa ett årshjul med ringar, aktiviteter och veckonummer. Exportera till PowerPoint, PDF, Excel och bild.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Årshjul – planera och visualisera verksamhetens år">
+<meta name="twitter:description" content="Skapa ett årshjul med ringar, aktiviteter och veckonummer. Exportera till PowerPoint, PDF, Excel och bild.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Årshjul","applicationCategory":"BusinessApplication","operatingSystem":"Webbläsare","inLanguage":"sv",
+"description":"Verktyg för att planera och visualisera verksamhetens år i ett årshjul, med export till PowerPoint, PDF, Excel och bild.",
+"license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"SEK"}}
+</script>
+<style>
+:root{
+  --bg:#121212; --surface:#1e1e1e; --surface2:#262626; --surface3:#2e2e2e;
+  --text:#ececec; --muted:#a0a0a0; --line:#3a3a3a;
+  --primary:#4db6ac; --on-primary:#00201d; --danger:#ff8a80; --on-danger:#3b0a08; --ctl:#8c8c8c;
+  --r:12px; color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#f4f5f5; --surface:#ffffff; --surface2:#eef0f0; --surface3:#e2e6e6;
+  --text:#1c1f1f; --muted:#5d6565; --line:#cdd3d3;
+  --primary:#00796b; --on-primary:#ffffff; --danger:#c62828; --on-danger:#ffffff; --ctl:#767676; color-scheme:light;
+}
+:root[data-theme=light] button.filled:hover{background:#00897b}
+:root[data-theme=light] button:hover,:root[data-theme=light] .btn:hover{background:rgba(0,121,107,.12)}
+:root[data-theme=light] header,:root[data-theme=light] .card{box-shadow:0 1px 3px rgba(0,0,0,.18)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.5 Roboto,"Segoe UI",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 16px;background:var(--surface);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+header h1{font-size:20px;font-weight:500;margin:0 16px 0 0;display:flex;align-items:center;gap:8px}
+.spacer{flex:1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px;max-width:1700px;margin:0 auto}
+@media(max-width:960px){main{grid-template-columns:1fr;padding:8px}}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.6);padding:16px}
+#wheelCard{padding:8px;display:flex;justify-content:center;align-items:center}
+#wheel{width:100%;max-width:min(900px,calc(100vh - 110px));height:auto;display:block}
+@media(max-width:960px){#wheel{max-width:100%}}
+#wheel .act{cursor:pointer}
+#wheel .act:hover path{filter:brightness(1.2)}
+aside{display:flex;flex-direction:column;gap:16px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:500;display:flex;align-items:center;justify-content:space-between}
+/* knappar */
+button,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:500 14px/1 inherit;font-family:inherit;border:0;border-radius:20px;padding:10px 18px;cursor:pointer;
+  background:transparent;color:var(--primary);display:inline-flex;align-items:center;gap:6px;text-transform:none;transition:background .15s}
+button:hover,.btn:hover{background:rgba(77,182,172,.14)}
+button.filled{background:var(--primary);color:var(--on-primary)}
+button.filled:hover{background:#6fcac0}
+button.tonal{background:var(--surface3);color:var(--text)}
+button.danger{color:var(--danger)}
+button.icon{padding:8px;border-radius:50%;width:36px;height:36px;justify-content:center;font-size:18px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* fält */
+label.f{display:block;margin-bottom:14px;font-size:12px;color:var(--muted)}
+label.f input,label.f select,label.f textarea,.inp{
+  display:block;width:100%;margin-top:4px;padding:12px;background:var(--surface2);color:var(--text);
+  border:1px solid var(--ctl);border-radius:8px;font:inherit}
+label.f input[type=color]{padding:2px;height:44px}
+label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--primary)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* listor */
+.ringrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ringrow input[type=text]{flex:1;min-width:0;padding:8px 10px;background:var(--surface2);color:var(--text);border:1px solid var(--ctl);border-radius:8px;font:inherit}
+.ringrow input[type=color]{width:40px;height:36px;padding:2px;border:1px solid var(--ctl);border-radius:8px;background:var(--surface2)}
+.actlist{max-height:46vh;overflow:auto}
+.item{display:flex;gap:12px;align-items:center;padding:10px 8px;border-radius:8px;cursor:pointer}
+.item:hover{background:var(--surface2)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.item small{color:var(--muted);display:block}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:8px;background:var(--surface2);font-size:13px}
+/* dialog */
+dialog{border:0;border-radius:24px;padding:24px;background:var(--surface);color:var(--text);width:min(480px,calc(100vw - 24px));box-shadow:0 8px 32px rgba(0,0,0,.8)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 16px;font-weight:500;font-size:22px}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+/* snackbar */
+#snack{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:#e0e0e0;color:#222;padding:12px 20px;border-radius:8px;opacity:0;transition:.25s;z-index:20}
+#snack.show{transform:translate(-50%,0);opacity:1}
+/* meny */
+.menu{position:relative}
+.menu .list{position:absolute;right:0;top:44px;background:var(--surface3);border-radius:8px;min-width:200px;padding:8px 0;display:none;box-shadow:0 4px 16px rgba(0,0,0,.7);z-index:10}
+.menu.open .list{display:block}
+.menu .list button{width:100%;border-radius:0;color:var(--text);padding:12px 16px;justify-content:flex-start}
+.menu .list label{display:flex;gap:8px;align-items:center;padding:8px 16px;font-size:13px;color:var(--muted)}
+.hint{color:var(--muted);font-size:13px}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer;color:var(--text);font-size:14px}
+.chk small{color:var(--muted)}
+.chk input{margin-top:4px;accent-color:var(--primary)}
+#nList{max-height:34vh;overflow:auto;background:var(--surface2);border-radius:8px;padding:4px 12px 8px;margin:8px 0 16px}
+#dlgNext{max-height:92vh;overflow:auto}
+#dlgNext fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:8px 12px}
+#dlgNext legend{color:var(--muted);font-size:12px;padding:0 6px}
+footer{max-width:1700px;margin:0 auto;padding:8px 16px 24px;color:var(--muted);font-size:13px}
+footer a{color:var(--primary)}
+footer details summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;margin:0;background:#fff;color:#111">Årshjul är ett verktyg för att planera och visualisera verksamhetens år med ringar, aktiviteter och veckonummer, med export till PowerPoint, PDF, Excel och bild. Verktyget kräver JavaScript för att fungera.</p></noscript>
+<header>
+  <h1><span aria-hidden="true">◔</span> Årshjul</h1>
+  <label class="chip">Titel <input id="inTitle" class="inp" style="width:200px;margin:0;padding:6px 8px"></label>
+  <label class="chip">År <input id="inYear" type="number" min="1970" max="2200" class="inp" style="width:90px;margin:0;padding:6px 8px"></label>
+  <label class="chip"><input type="checkbox" id="chkWeeks" checked> Veckonummer</label>
+  <label class="chip">Textriktning
+    <select id="selDir" class="inp" style="width:auto;margin:0;padding:6px 8px" aria-label="Textriktning för aktiviteter">
+      <option value="auto">Automatisk</option>
+      <option value="never">Aldrig vänd</option>
+      <option value="always">Alltid vänd</option>
+    </select></label>
+  <button class="tonal danger" id="btnClear">🗑 Töm årshjul</button>
+  <label class="chip"><input type="checkbox" id="chkToday" checked> Visa dagens datum</label>
+  <div class="spacer"></div>
+  <button class="tonal" id="btnNext">⟳ Skapa nästa år</button>
+  <button class="icon tonal" id="btnTheme" aria-label="Växla tema">◐</button>
+  <button class="tonal" id="btnSave">⬇ Spara JSON</button>
+  <button class="tonal" id="btnLoad">⬆ Läs in JSON</button>
+  <input id="fileLoad" type="file" accept=".json,application/json" hidden>
+  <div class="menu" id="expMenu">
+    <button class="filled" id="btnExp" aria-haspopup="true" aria-expanded="false">Exportera ▾</button>
+    <div class="list">
+      <button data-exp="pptx">PowerPoint (.pptx)</button>
+      <button data-exp="pdf">PDF (.pdf)</button>
+      <button data-exp="xlsx">Excel (.xlsx)</button>
+      <button data-exp="jpg">Bild (.jpg)</button>
+      <button data-exp="embed">Iframe-kod för publicering</button>
+      <button data-exp="html">Fristående HTML-sida (.html)</button>
+      <label><input type="checkbox" id="chkLight"> Ljus bakgrund vid export</label>
+      <label><input type="checkbox" id="chkMonths" checked> Månad för månad (PDF, PowerPoint)</label>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="wheelCard"><div id="wheelHost" style="width:100%;display:flex;justify-content:center"></div></section>
+  <aside>
+    <div class="card">
+      <h2>Aktiviteter <button class="filled" id="btnAdd">＋ Ny</button></h2>
+      <div class="actlist" id="actList"></div>
+    </div>
+    <div class="card">
+      <h2>Ringar <button id="btnAddRing">＋ Ring</button></h2>
+      <div id="ringList"></div>
+      <p class="hint">Första ringen ligger ytterst. Aktiviteter som överlappar i samma ring delas upp automatiskt.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <details>
+    <summary>Om verktyget och licens</summary>
+    <p>Årshjul är fri programvara. Du får använda, studera, ändra och sprida den enligt villkoren i
+    <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License version 3 eller senare</a>.
+    Programmet levereras utan någon som helst garanti. Hela källkoden finns i den här HTML-filen.</p>
+    <p>Tredjepartskomponenter, alla under MIT-licens: jsPDF (PDF-export), ExcelJS (Excel-export) och PptxGenJS (PowerPoint-export).</p>
+  </details>
+</footer>
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form method="dialog" id="frm">
+    <h3 id="dlgTitle">Aktivitet</h3>
+    <label class="f">Namn<input id="aTitle" required></label>
+    <label class="f">Ring<select id="aRing"></select></label>
+    <label class="f">Ansvarig<input id="aOwner" placeholder="t.ex. Anna Svensson"></label>
+    <div class="row2">
+      <label class="f">Startdatum<input id="aStart" type="date" required></label>
+      <label class="f">Slutdatum<input id="aEnd" type="date" required></label>
+    </div>
+    <label class="f">Egen färg (valfritt)
+      <input id="aColor" type="color">
+    </label>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input id="aUseColor" type="checkbox" style="width:auto;margin:0"> Använd egen färg istället för ringens</label>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input id="aRecur" type="checkbox" style="width:auto;margin:0"> Återkommande varje år (förvalt när du skapar nästa år)</label>
+    <label class="f">Anteckningar<textarea id="aNotes" rows="3"></textarea></label>
+    <div class="actions">
+      <button type="button" class="danger" id="aDel">Ta bort</button>
+      <span class="spacer"></span>
+      <button type="button" id="aCancel">Avbryt</button>
+      <button type="submit" class="filled" id="aOk">Spara</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgClear">
+  <h3>Töm årshjulet?</h3>
+  <p id="clearInfo"></p>
+  <p class="hint">Titel, år och inställningar behålls. Åtgärden går inte att ångra, men du kan spara en kopia först.</p>
+  <label class="chk"><input type="checkbox" id="clearBackup" checked> Spara en kopia som JSON-fil först (rekommenderas)</label>
+  <div class="actions">
+    <button type="button" id="clearCancel">Avbryt</button>
+    <button type="button" class="filled" id="clearOk" style="background:var(--danger);color:var(--on-danger)">Töm årshjulet</button>
+  </div>
+</dialog>
+<dialog id="dlgNext">
+  <h3>Skapa nästa år</h3>
+  <label class="f">Nytt år<input id="nYear" type="number" min="1970" max="2200"></label>
+  <fieldset><legend>Hur ska datumen flyttas?</legend>
+    <label class="chk"><input type="radio" name="nmode" value="date" checked> <span>Samma datum <small>(15 mars blir 15 mars; 29 februari blir 28 februari om året inte är skottår)</small></span></label>
+    <label class="chk"><input type="radio" name="nmode" value="week"> <span>Samma vecka och veckodag <small>(måndag vecka 12 blir måndag vecka 12)</small></span></label>
+  </fieldset>
+  <div class="hint">Aktiviteter att ta med. Återkommande är förvalda.</div>
+  <div class="actions" style="justify-content:flex-start;margin:4px 0 0">
+    <button type="button" class="tonal" id="nAll">Alla</button>
+    <button type="button" class="tonal" id="nRec">Återkommande</button>
+    <button type="button" class="tonal" id="nNone">Inga</button>
+  </div>
+  <div id="nList"></div>
+  <label class="chk"><input type="checkbox" id="nOwner" checked> Behåll Ansvarig</label>
+  <label class="chk"><input type="checkbox" id="nNotes" checked> Behåll Anteckningar</label>
+  <label class="chk"><input type="checkbox" id="nBackup" checked> Spara det nuvarande året som JSON-fil först (rekommenderas)</label>
+  <div class="actions">
+    <button type="button" id="nCancel">Avbryt</button>
+    <button type="button" class="filled" id="nOk">Skapa nytt år</button>
+  </div>
+</dialog>
+<dialog id="dlgEmbed">
+  <h3>Publicera på en webbsida</h3>
+  <p class="hint">Klistra in koden där hjulet ska visas på din sida. Hjulet är kvadratiskt och anpassar sig efter bredden. Koden innehåller hela hjulet, så ingen separat filhantering behövs. Ändrar du hjulet här måste du kopiera koden på nytt.</p>
+  <label class="chk"><input type="radio" name="emMode" value="tab" checked> <span>Förstora i ny flik <small>(hjulet öppnas i helskärm i en ny webbläsarflik)</small></span></label>
+  <label class="chk"><input type="radio" name="emMode" value="popup"> <span>Förstora i fönster <small>(hjulet öppnas stort ovanpå din sida, i samma flik)</small></span></label>
+  <label class="chk"><input type="radio" name="emMode" value="simple"> <span>Bara iframe <small>(enklast, och fungerar även där skript blockeras)</small></span></label>
+  <textarea id="embedCode" class="inp" rows="8" readonly style="font-family:monospace;font-size:12px;margin-top:8px"></textarea>
+  <div class="actions">
+    <button type="button" id="embedClose">Stäng</button>
+    <button type="button" class="filled" id="embedCopy">Kopiera kod</button>
+  </div>
+</dialog>
+<div id="snack" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const MONTHS = ["Januari","Februari","Mars","April","Maj","Juni","Juli","Augusti","September","Oktober","November","December"];
+const PALETTE = ["#4db6ac","#ffb74d","#7986cb","#e57373","#81c784","#ba68c8","#4fc3f7","#f06292"];
+const STORE = "arshjul.v1";
+const START_YEAR = 2027; // årtal som ett nytt årshjul utgår från
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function sample(){
+  const r = ["Ledning","Ekonomi","Verksamhet","Kommunikation"].map((n,i)=>({id:uid(),name:n,color:PALETTE[i]}));
+  const y = START_YEAR;
+  const a = (t,ri,s,e,n="") => ({id:uid(),title:t,ringId:r[ri].id,start:`${y}-${s}`,end:`${y}-${e}`,color:"",notes:n});
+  return {version:1,title:"Mitt årshjul",year:y,rings:r,activities:[
+    a("Verksamhetsplan",0,"01-08","02-15"),a("Delårsrapport",0,"08-20","09-15"),a("Mål och budget",0,"10-01","11-30"),
+    a("Budgetunderlag",1,"03-01","04-15"),a("Bokslut",1,"01-10","02-28"),a("Prognos",1,"06-01","06-30"),
+    a("Uppföljning T1",2,"04-20","05-20"),a("Sommaruppdrag",2,"06-15","08-15"),a("Utvecklingsdagar",2,"09-20","10-10"),
+    a("Medarbetardialog",3,"02-01","03-15"),a("Informationskampanj",3,"09-01","10-31")
+  ]};
+}
+let S = (()=>{try{return JSON.parse(localStorage.getItem(STORE))}catch(e){return null}})() || sample();
+
+/* ---------- Datum & geometri ---------- */
+const daysInYear = y => (y%4===0&&y%100!==0)||y%400===0 ? 366 : 365;
+const dIdx = (iso,y) => { const [Y,M,D]=iso.split("-").map(Number); return Math.round((Date.UTC(Y,M-1,D)-Date.UTC(y,0,1))/864e5); };
+const rad = d => d*Math.PI/180;
+const P = (r,a) => [500+r*Math.sin(rad(a)), 500-r*Math.cos(rad(a))];
+const f = n => n.toFixed(2);
+function band(r0,r1,a0,a1){
+  const large = a1-a0>180?1:0;
+  const [x1,y1]=P(r1,a0),[x2,y2]=P(r1,a1),[x3,y3]=P(r0,a1),[x4,y4]=P(r0,a0);
+  return `M${f(x1)} ${f(y1)}A${r1} ${r1} 0 ${large} 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${r0} ${r0} 0 ${large} 0 ${f(x4)} ${f(y4)}Z`;
+}
+function lum(hex){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+const inkOn = hex => { const L=lum(hex); return (L+.05)/.05 >= 1.05/(L+.05) ? "#000" : "#fff"; };
+const fmt = iso => { const [y,m,d]=iso.split("-"); return `${+d} ${MONTHS[m-1].slice(0,3).toLowerCase()}`; };
+
+let pid = 0;
+function arcText(r,a0,a1,text,size,fill,defs,dirMode){
+  const len = r*rad(a1-a0);
+  const max = Math.floor((len-8)/(size*.56));
+  if(max<2) return "";
+  let t = text.length>max ? text.slice(0,Math.max(1,max-1))+"…" : text;
+  const m = ((a0+a1)/2)%360, bottom = dirMode==="always" ? true : dirMode==="never" ? false : (m>90 && m<270);
+  const large = a1-a0>180?1:0;
+  const id = "tp"+(pid++);
+  let d;
+  if(!bottom){ const [x1,y1]=P(r,a0),[x2,y2]=P(r,a1); d=`M${f(x1)} ${f(y1)}A${r} ${r} 0 ${large} 1 ${f(x2)} ${f(y2)}`; }
+  else { const [x1,y1]=P(r,a1),[x2,y2]=P(r,a0); d=`M${f(x1)} ${f(y1)}A${r} ${r} 0 ${large} 0 ${f(x2)} ${f(y2)}`; }
+  defs.push(`<path id="${id}" d="${d}"/>`);
+  return `<text font-size="${size}" fill="${fill}" font-family="Roboto,Arial,sans-serif" dominant-baseline="central" text-anchor="middle" pointer-events="none"><textPath href="#${id}" startOffset="50%">${esc(t)}</textPath></text>`;
+}
+
+/* ---------- Bygg SVG ---------- */
+const THEMES = {
+  dark:{bg:"#121212",text:"#ececec",muted:"#9a9a9a",line:"#3a3a3a",ring:"#1e1e1e",month:"#2a2a2a"},
+  light:{bg:"#ffffff",text:"#1b1b1b",muted:"#666666",line:"#cfcfcf",ring:"#f3f3f3",month:"#e6e6e6"}
+};
+function buildSVG(theme, px, mo){
+  const T = THEMES[theme]; pid = 0;
+  const Y = S.year, N = daysInYear(Y);
+  const defs = [], out = [];
+  const R_IN = 150, R_OUT = 388, M_IN = 394, M_OUT = 452;
+  const n = Math.max(1,S.rings.length), th = (R_OUT-R_IN)/n;
+  const mm1 = m => `${Y}-${String(m+1).padStart(2,"0")}-01`;
+  const D0 = mo==null ? 0 : dIdx(mm1(mo),Y), D1 = mo==null ? N : (mo<11 ? dIdx(mm1(mo+1),Y) : N);
+  const ang = i => (i-D0)/(D1-D0)*360;
+
+  // månadsring
+  if(mo!=null){
+    out.push(`<path d="${band(M_IN,M_OUT,0,359.8)}" fill="${T.month}"/>`);
+    out.push(arcText((M_IN+M_OUT)/2,0,359.8,MONTHS[mo]+" "+Y,17,T.text,defs));
+  } else for(let m=0;m<12;m++){
+    const a0 = ang(dIdx(`${Y}-${String(m+1).padStart(2,"0")}-01`,Y));
+    const a1 = m<11 ? ang(dIdx(`${Y}-${String(m+2).padStart(2,"0")}-01`,Y)) : 360;
+    out.push(`<path d="${band(M_IN,M_OUT,a0+.15,a1-.15)}" fill="${T.month}"/>`);
+    out.push(arcText((M_IN+M_OUT)/2,a0,a1,MONTHS[m],17,T.text,defs));
+  }
+  // veckonummer (ISO 8601)
+  const showW = S.showWeeks !== false, W_IN = 456, W_OUT = 486;
+  if(showW){
+    const isoWeek = i => { const d=new Date(Date.UTC(Y,0,1+i)); const dn=(d.getUTCDay()+6)%7;
+      const t=new Date(d.getTime()+(3-dn)*864e5); const j=Date.UTC(t.getUTCFullYear(),0,1);
+      return Math.floor((t-j)/864e5/7)+1; };
+    const dow = (new Date(Date.UTC(Y,0,1)).getUTCDay()+6)%7; // 0 = måndag
+    const first = dow===0 ? 0 : 7-dow;
+    const cuts = [0]; for(let c=first;c<N;c+=7){ if(c>0) cuts.push(c); } cuts.push(N);
+    for(let k=0;k<cuts.length-1;k++){
+      const s=Math.max(cuts[k],D0), e=Math.min(cuts[k+1],D1);
+      if(e<=s) continue;
+      const a0=ang(s), a1=Math.min(359.99,ang(e));
+      out.push(`<path d="${band(W_IN,W_OUT,a0+.1,a1-.1)}" fill="${k%2?T.ring:T.month}" stroke="${T.line}" stroke-width=".5"/>`);
+      if(e-s>=(mo==null?4:2)) out.push(arcText((W_IN+W_OUT)/2,a0,a1,String(isoWeek(cuts[k])),12,T.muted,defs));
+    }
+  }
+  // ringar
+  S.rings.forEach((ring,i)=>{
+    const ro = R_OUT - i*th, ri = ro - th;
+    out.push(`<path d="${band(ri+1,ro-1,0,359.99)}" fill="${T.ring}" stroke="${T.line}" stroke-width="1"/>`);
+  });
+  // månadslinjer (i månadsvyn: dagslinjer)
+  if(mo!=null){
+    for(let d=D0;d<D1;d++){
+      const [x1,y1]=P(R_IN,ang(d)),[x2,y2]=P(R_OUT,ang(d));
+      out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${T.line}" stroke-width=".6"/>`);
+    }
+  } else for(let m=0;m<12;m++){
+    const a = ang(dIdx(`${Y}-${String(m+1).padStart(2,"0")}-01`,Y));
+    const [x1,y1]=P(R_IN,a),[x2,y2]=P(R_OUT,a);
+    out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${T.line}" stroke-width="1"/>`);
+  }
+  // aktiviteter
+  S.rings.forEach((ring,i)=>{
+    const ro = R_OUT - i*th, ri = ro - th;
+    const acts = S.activities.filter(a=>a.ringId===ring.id && a.start && a.end)
+      .map(a=>({a,s:Math.max(D0,dIdx(a.start,Y)),e:Math.min(D1,dIdx(a.end,Y)+1)}))
+      .filter(x=>x.e>x.s).sort((p,q)=>p.s-q.s||q.e-p.e);
+    const lanes=[]; 
+    acts.forEach(x=>{ let l=lanes.findIndex(end=>end<=x.s); if(l<0){l=lanes.length;lanes.push(0)} lanes[l]=x.e; x.lane=l; });
+    const L = Math.max(1,lanes.length), lt = (th-6)/L;
+    acts.forEach(x=>{
+      const col = x.a.color || ring.color;
+      const lo = ro-3-x.lane*lt, li = lo-lt;
+      const a0 = ang(x.s), a1 = Math.min(359.99,ang(x.e));
+      const size = Math.max(7,Math.min(14,lt*.52));
+      out.push(`<g class="act" data-id="${x.a.id}" data-t="${esc(x.a.title)}" data-p="${fmt(x.a.start)} – ${fmt(x.a.end)}" data-o="${esc(x.a.owner||"")}" data-n="${esc(x.a.notes||"")}" data-c="${col}"><path d="${band(li+1,lo-1,a0+.2,a1-.2)}" fill="${col}"/>`+
+        `<title>${esc(x.a.title)} (${fmt(x.a.start)} – ${fmt(x.a.end)})${x.a.owner?"\nAnsvarig: "+esc(x.a.owner):""}${x.a.notes?"\n"+esc(x.a.notes):""}</title>`+
+        arcText((li+lo)/2,a0,a1,x.a.title,size,inkOn(col),defs,S.textDir)+`</g>`);
+    });
+  });
+  // idag
+  if(S.showToday !== false && new Date().getFullYear()===Y && (mo==null || new Date().getMonth()===mo)){
+    const now=new Date(); const idx=Math.round((Date.UTC(Y,now.getMonth(),now.getDate())-Date.UTC(Y,0,1))/864e5);
+    const a=ang(idx+.5); const [x1,y1]=P(R_IN-6,a),[x2,y2]=P(showW?W_OUT:M_OUT,a);
+    out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#ff5252" stroke-width="2.5" stroke-linecap="round" pointer-events="none"/>`);
+  }
+  // centrum
+  const words = S.title.split(" "), lines=[""];
+  words.forEach(w=>{ if((lines[lines.length-1]+" "+w).trim().length>14 && lines[lines.length-1]) lines.push(w); else lines[lines.length-1]=(lines[lines.length-1]+" "+w).trim(); });
+  const top = 500 - (lines.length-1)*14 - 14;
+  const ctr = lines.slice(0,3).map((l,i)=>`<text x="500" y="${top+i*28}" text-anchor="middle" font-size="24" font-weight="500" fill="${T.text}" font-family="Roboto,Arial,sans-serif">${esc(l)}</text>`).join("")+
+    `<text x="500" y="${top+Math.min(lines.length,3)*28+14}" text-anchor="middle" font-size="${mo==null?40:26}" font-weight="300" fill="${T.muted}" font-family="Roboto,Arial,sans-serif">${mo==null?Y:MONTHS[mo]+" "+Y}</text>`;
+  const dim = px ? `width="${px}" height="${px}"` : `width="100%"`;
+  const lbl = esc(`Årshjul ${S.title} ${mo==null?Y:MONTHS[mo]+" "+Y}. ${S.rings.length} ringar och ${S.activities.length} aktiviteter. Aktiviteterna finns även som textlista.`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" id="wheel" role="img" aria-label="${lbl}" viewBox="0 0 1000 1000" ${dim}>`+
+    `<defs>${defs.join("")}</defs><rect width="1000" height="1000" fill="${T.bg}"/>${out.join("")}${ctr}</svg>`;
+}
+
+/* ---------- Tema ---------- */
+let themePref = (()=>{try{return localStorage.getItem("arshjul.theme")||"auto"}catch(e){return "auto"}})();
+const mq = window.matchMedia("(prefers-color-scheme: dark)");
+const curTheme = () => themePref==="auto" ? (mq.matches?"dark":"light") : themePref;
+function applyTheme(){
+  const t=curTheme();
+  document.documentElement.dataset.theme = t;
+  const b=$("#btnTheme"), label = (t==="dark"?"Mörkt tema":"Ljust tema")+(themePref==="auto"?" (följer webbläsaren)":"")+" – klicka för att växla";
+  b.textContent = t==="dark" ? "☾" : "☀"; b.title=label; b.setAttribute("aria-label",label);
+  // rita om hjulet efter att knappen och sidfärgerna hunnit uppdateras
+  requestAnimationFrame(()=>{ if($("#wheelHost")) $("#wheelHost").innerHTML = buildSVG(t); });
+}
+$("#btnTheme").onclick = () => {
+  const next = curTheme()==="dark" ? "light" : "dark";
+  // väljer man samma tema som webbläsaren använder återgår verktyget till att följa den
+  themePref = next===(mq.matches?"dark":"light") ? "auto" : next;
+  try{localStorage.setItem("arshjul.theme",themePref)}catch(e){}
+  applyTheme();
+};
+mq.addEventListener("change",()=>{ if(themePref==="auto") applyTheme(); });
+
+/* ---------- Rendera UI ---------- */
+function render(){
+  $("#wheelHost").innerHTML = buildSVG(curTheme());
+  $("#inTitle").value = S.title; $("#inYear").value = S.year; $("#chkWeeks").checked = S.showWeeks !== false; $("#selDir").value = S.textDir || "auto"; $("#chkToday").checked = S.showToday !== false;
+  const rn = id => S.rings.find(r=>r.id===id);
+  const sorted = [...S.activities].sort((a,b)=>a.start.localeCompare(b.start));
+  $("#actList").innerHTML = sorted.length ? sorted.map(a=>{
+    const r = rn(a.ringId);
+    return `<div class="item" role="button" tabindex="0" data-id="${a.id}"><span class="dot" style="background:${a.color||r?.color||"#888"}"></span>
+      <div><div>${esc(a.title)}</div><small>${fmt(a.start)} – ${fmt(a.end)} · ${esc(r?.name||"Ingen ring")}${a.owner?" · "+esc(a.owner):""}</small></div></div>`;
+  }).join("") : `<p class="hint">Inga aktiviteter ännu. Lägg till din första.</p>`;
+  $("#ringList").innerHTML = S.rings.map((r,i)=>`<div class="ringrow" data-i="${i}">
+    <input type="color" value="${r.color}" data-k="color" aria-label="Färg">
+    <input type="text" value="${esc(r.name)}" data-k="name" aria-label="Ringnamn">
+    <button class="icon" data-mv="-1" title="Flytta utåt" aria-label="Flytta ${esc(r.name)} utåt">↑</button>
+    <button class="icon" data-mv="1" title="Flytta inåt" aria-label="Flytta ${esc(r.name)} inåt">↓</button>
+    <button class="icon danger" data-del="1" title="Ta bort" aria-label="Ta bort ${esc(r.name)}">✕</button></div>`).join("");
+  try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}
+}
+function toast(m){const s=$("#snack");s.textContent=m;s.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>s.classList.remove("show"),2600)}
+
+/* ---------- Händelser ---------- */
+$("#inTitle").oninput = e => { S.title=e.target.value; render0(); };
+$("#inYear").onchange = e => { const v=+e.target.value; if(v>=1970&&v<=2200){S.year=v;render();} };
+$("#chkWeeks").onchange = e => { S.showWeeks = e.target.checked; render(); };
+$("#selDir").onchange = e => { S.textDir = e.target.value; render(); };
+$("#chkToday").onchange = e => { S.showToday = e.target.checked; render(); };
+function render0(){ $("#wheelHost").innerHTML = buildSVG(curTheme()); try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){} }
+
+$("#ringList").addEventListener("change",e=>{
+  const row=e.target.closest(".ringrow"); if(!row||!e.target.dataset.k) return;
+  S.rings[+row.dataset.i][e.target.dataset.k]=e.target.value; render();
+});
+$("#ringList").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const i=+b.closest(".ringrow").dataset.i;
+  if(b.dataset.mv){ const j=i+ +b.dataset.mv; if(j<0||j>=S.rings.length) return; [S.rings[i],S.rings[j]]=[S.rings[j],S.rings[i]]; }
+  if(b.dataset.del){
+    const r=S.rings[i], cnt=S.activities.filter(a=>a.ringId===r.id).length;
+    if(!confirm(cnt?`Ringen "${r.name}" och dess ${cnt} aktiviteter tas bort. Fortsätta?`:`Ta bort ringen "${r.name}"?`)) return;
+    S.activities=S.activities.filter(a=>a.ringId!==r.id); S.rings.splice(i,1);
+  }
+  render();
+});
+$("#btnAddRing").onclick = () => { S.rings.push({id:uid(),name:"Ny ring",color:PALETTE[S.rings.length%PALETTE.length]}); render(); };
+
+/* dialog */
+let editing = null, lastStart = "";
+function openDlg(id){
+  if(!S.rings.length){ toast("Skapa en ring först"); return; }
+  editing = id ? S.activities.find(a=>a.id===id) : null;
+  $("#dlgTitle").textContent = editing ? "Redigera aktivitet" : "Ny aktivitet";
+  $("#aRing").innerHTML = S.rings.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("");
+  const a = editing || {title:"",ringId:S.rings[0].id,start:`${S.year}-01-01`,end:`${S.year}-01-31`,color:"",notes:"",owner:""};
+  $("#aTitle").value=a.title; $("#aOwner").value=a.owner||""; $("#aRing").value=a.ringId; $("#aStart").value=a.start; $("#aEnd").value=a.end; lastStart=a.start; $("#aEnd").min=a.start;
+  $("#aUseColor").checked=!!a.color; $("#aRecur").checked=a.recur!==false; $("#aColor").value=a.color||S.rings.find(r=>r.id===a.ringId).color; $("#aNotes").value=a.notes||"";
+  $("#aDel").style.visibility = editing ? "visible" : "hidden";
+  $("#dlg").showModal();
+}
+$("#btnAdd").onclick = () => openDlg();
+$("#actList").onclick = e => { const it=e.target.closest(".item"); if(it) openDlg(it.dataset.id); };
+$("#actList").addEventListener("keydown",e=>{ const it=e.target.closest(".item"); if(it && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); openDlg(it.dataset.id); } });
+$("#btnLoad").onclick = () => $("#fileLoad").click();
+$("#wheelHost").onclick = e => { const g=e.target.closest(".act"); if(g) openDlg(g.dataset.id); };
+$("#aCancel").onclick = () => $("#dlg").close();
+$("#aStart").onchange = e => {
+  const s = e.target.value; if(!s) return;
+  const en = $("#aEnd").value;
+  if(!en || en < s){
+    // slutdatumet ligger före nya startdatumet: behåll aktivitetens längd och flytta slutdatumet
+    const dur = (lastStart && en) ? Math.max(0, Math.round((Date.parse(en)-Date.parse(lastStart))/864e5)) : 0;
+    $("#aEnd").value = new Date(Date.parse(s)+dur*864e5).toISOString().slice(0,10);
+  }
+  $("#aEnd").min = s; lastStart = s;
+};
+$("#aDel").onclick = () => { S.activities=S.activities.filter(a=>a!==editing); $("#dlg").close(); render(); };
+$("#frm").onsubmit = e => {
+  if($("#aEnd").value < $("#aStart").value){ e.preventDefault(); toast("Slutdatum måste vara efter startdatum"); return; }
+  const v = {title:$("#aTitle").value.trim(),owner:$("#aOwner").value.trim(),recur:$("#aRecur").checked,ringId:$("#aRing").value,start:$("#aStart").value,end:$("#aEnd").value,
+    color:$("#aUseColor").checked?$("#aColor").value:"",notes:$("#aNotes").value};
+  if(editing) Object.assign(editing,v); else S.activities.push({id:uid(),...v});
+  render();
+};
+
+/* ---------- JSON ---------- */
+const slug = () => (S.title||"arshjul").toLowerCase().replace(/[^a-z0-9åäö]+/gi,"-").replace(/^-|-$/g,"")+"-"+S.year;
+function download(blob,name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+$("#btnSave").onclick = () => { download(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),slug()+".json"); toast("Årshjulet sparades som JSON"); };
+$("#fileLoad").onchange = async e => {
+  const file=e.target.files[0]; e.target.value=""; if(!file) return;
+  try{
+    const d=JSON.parse(await file.text());
+    if(!Array.isArray(d.rings)||!Array.isArray(d.activities)) throw 0;
+    S={version:1,showWeeks:d.showWeeks!==false,showToday:d.showToday!==false,textDir:["auto","never","always"].includes(d.textDir)?d.textDir:"auto",title:String(d.title||"Årshjul"),year:+d.year||START_YEAR,
+      rings:d.rings.map(r=>({id:String(r.id),name:String(r.name),color:/^#[0-9a-f]{6}$/i.test(r.color)?r.color:PALETTE[0]})),
+      activities:d.activities.map(a=>({id:String(a.id||uid()),title:String(a.title||""),owner:String(a.owner||""),recur:a.recur!==false,ringId:String(a.ringId),start:String(a.start),end:String(a.end),color:a.color||"",notes:a.notes||""}))};
+    render(); toast("Årshjulet lästes in");
+  }catch(err){ toast("Filen är inte ett giltigt årshjul"); }
+};
+
+/* ---------- Export ---------- */
+const setMenu = open => { $("#expMenu").classList.toggle("open",open); $("#btnExp").setAttribute("aria-expanded",open?"true":"false"); };
+$("#btnExp").onclick = e => { e.stopPropagation(); setMenu(!$("#expMenu").classList.contains("open")); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#expMenu")) setMenu(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("#expMenu").classList.contains("open")){ setMenu(false); $("#btnExp").focus(); } });
+$("#expMenu").addEventListener("click",e=>{ const b=e.target.closest("[data-exp]"); if(b){ setMenu(false); doExport(b.dataset.exp); } });
+
+function wheelCanvas(theme,px,mo){
+  return new Promise((res,rej)=>{
+    const svg = buildSVG(theme,px,mo);
+    const img = new Image();
+    img.onload = () => { const c=document.createElement("canvas"); c.width=c.height=px; const x=c.getContext("2d");
+      x.fillStyle=THEMES[theme].bg; x.fillRect(0,0,px,px); x.drawImage(img,0,0,px,px); res(c); };
+    img.onerror = rej;
+    img.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  });
+}
+const sortedActs = () => [...S.activities].sort((a,b)=>a.start.localeCompare(b.start))
+  .map(a=>({...a,ring:(S.rings.find(r=>r.id===a.ringId)||{}).name||""}));
+const monthActs = m => {
+  const mm=String(m+1).padStart(2,"0"), last=new Date(Date.UTC(S.year,m+1,0)).getUTCDate();
+  const ms=`${S.year}-${mm}-01`, me=`${S.year}-${mm}-${String(last).padStart(2,"0")}`;
+  return sortedActs().filter(a=>a.start<=me && a.end>=ms)
+    .map(a=>({...a,col:a.color||(S.rings.find(r=>r.id===a.ringId)||{}).color||"#888888"}));
+};
+
+function embedPage(theme){
+  const T = THEMES[theme];
+  const legend = S.rings.map(r=>`<span><i style="background:${r.color}"></i>${esc(r.name)}</span>`).join("");
+  return `<!DOCTYPE html>\n<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`+
+    `<title>${esc(S.title)} ${S.year}</title><style>`+
+    `html,body{margin:0;height:100%;background:${T.bg};color:${T.text};font:13px Roboto,Arial,sans-serif}`+
+    `body{display:flex;flex-direction:column;align-items:center;justify-content:center}`+
+    `svg{display:block;width:min(100vw,calc(100vh - 44px));height:auto}`+
+    `.lg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;padding:8px 12px;min-height:44px;box-sizing:border-box}`+
+    `.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}`+
+    `.act{cursor:pointer}.act:hover path{filter:brightness(1.2)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`+
+    `#tip{position:fixed;display:none;z-index:9;max-width:260px;box-sizing:border-box;padding:10px 12px;background:${T.month};color:${T.text};`+
+    `border:1px solid ${T.line};border-left:5px solid ${T.muted};border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.4);pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere}`+
+    `#tip .h{font-weight:700;font-size:14px}#tip .p,#tip .o{color:${T.muted};font-size:12px;margin-top:2px}#tip .n{margin-top:6px;font-size:13px}`+
+    `</style></head><body>${buildSVG(theme).replace(/<title>[\s\S]*?<\/title>/g,"")}<div class="lg">${legend}</div><ul class="sr">${sortedActs().map(a=>`<li>${esc(a.title)}, ${a.start} till ${a.end}, ring ${esc(a.ring)}${a.owner?", ansvarig "+esc(a.owner):""}</li>`).join("")}</ul><div id="tip" role="status"></div>`+
+    `<script>(function(){var tip=document.getElementById("tip"),pinned=null;`+
+    `function add(c,t){var e=document.createElement("div");e.className=c;e.textContent=t;tip.appendChild(e);}`+
+    `function fill(g){var d=g.dataset;tip.textContent="";add("h",d.t);add("p",d.p);if(d.o)add("o","Ansvarig: "+d.o);if(d.n)add("n",d.n);tip.style.borderLeftColor=d.c;}`+
+    `function place(x,y){tip.style.display="block";var w=tip.offsetWidth,h=tip.offsetHeight,l=x+14,t=y+14;`+
+    `if(l+w>innerWidth-8)l=Math.max(8,x-w-14);if(t+h>innerHeight-8)t=Math.max(8,y-h-14);tip.style.left=l+"px";tip.style.top=t+"px";}`+
+    `function hit(e){return e.target.closest?e.target.closest(".act"):null;}`+
+    `function hide(){pinned=null;tip.style.display="none";}`+
+    `document.addEventListener("mousemove",function(e){if(pinned)return;var g=hit(e);if(g){fill(g);place(e.clientX,e.clientY);}else tip.style.display="none";});`+
+    `document.addEventListener("click",function(e){var g=hit(e);if(g){pinned=g;fill(g);place(e.clientX,e.clientY);}else hide();});`+
+    `document.addEventListener("mouseleave",function(){if(!pinned)tip.style.display="none";});`+
+    `document.addEventListener("keydown",function(e){if(e.key==="Escape")hide();});`+
+    `})();<\/script></body></html>`;
+}
+let embedTheme = "dark";
+function embedSnippet(mode,theme){
+  const T = THEMES[theme];
+  const doc = embedPage(theme).replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+  const title = esc(S.title)+" "+S.year;
+  const jsTitle = JSON.stringify(S.title+" "+S.year).replace(/</g,"\\u003c");
+  const ifr = st => '<iframe title="'+title+'" style="'+st+'" loading="lazy" srcdoc="'+doc+'"></iframe>';
+  if(mode==="simple") return ifr("width:100%;max-width:900px;aspect-ratio:1/1.05;border:0");
+  if(mode==="tab"){
+    const tid = "arshjul-"+Math.random().toString(36).slice(2,8);
+    const tBg = theme==="dark" ? "rgba(18,18,18,.85)" : "rgba(255,255,255,.92)";
+    return '<div id="'+tid+'" style="position:relative;width:100%;max-width:900px">'+
+      ifr("width:100%;aspect-ratio:1/1.05;border:0;display:block")+
+      '<button type="button" title="Öppnas i en ny flik" style="position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:20px;border:1px solid '+T.line+';background:'+tBg+';color:'+T.text+';font:600 13px Arial,sans-serif;cursor:pointer">⤢ Förstora</button></div>\n'+
+      '<script>(function(){var w=document.getElementById("'+tid+'"),f=w.querySelector("iframe"),b=w.querySelector("button");'+
+      'b.addEventListener("click",function(){var u=URL.createObjectURL(new Blob([f.srcdoc],{type:"text/html"}));'+
+      'window.open(u,"_blank");setTimeout(function(){URL.revokeObjectURL(u);},60000);});'+
+      '})();<\/script>';
+  }
+  const id = "arshjul-"+Math.random().toString(36).slice(2,8);
+  const bBg = theme==="dark" ? "rgba(18,18,18,.85)" : "rgba(255,255,255,.92)";
+  return '<div id="'+id+'" style="position:relative;width:100%;max-width:900px">'+
+    ifr("width:100%;aspect-ratio:1/1.05;border:0;display:block")+
+    '<button type="button" style="position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:20px;border:1px solid '+T.line+';background:'+bBg+';color:'+T.text+';font:600 13px Arial,sans-serif;cursor:pointer">⤢ Förstora</button></div>\n'+
+    '<script>(function(){var w=document.getElementById("'+id+'"),f=w.querySelector("iframe"),b=w.querySelector("button"),o=null,prev="";'+
+    'function k(e){if(e.key==="Escape")c();}'+
+    'function c(){if(!o)return;o.remove();o=null;document.body.style.overflow=prev;document.removeEventListener("keydown",k);b.focus();}'+
+    'b.addEventListener("click",function(){if(o)return;prev=document.body.style.overflow;document.body.style.overflow="hidden";'+
+    'o=document.createElement("div");o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",'+jsTitle+');'+
+    'o.style.cssText="position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center";'+
+    'var box=document.createElement("div");box.style.cssText="position:relative;width:min(96vw,calc(96vh / 1.05));aspect-ratio:1/1.05;max-height:96vh";'+
+    'var big=document.createElement("iframe");big.title=f.title;big.srcdoc=f.srcdoc;big.style.cssText="width:100%;height:100%;border:0;border-radius:8px;display:block";'+
+    'var x=document.createElement("button");x.type="button";x.textContent="✕ Stäng";x.style.cssText="position:fixed;top:12px;right:12px;padding:10px 16px;border-radius:20px;border:0;background:#fff;color:#111;font:600 14px Arial,sans-serif;cursor:pointer;z-index:1";'+
+    'x.addEventListener("click",c);o.addEventListener("click",function(e){if(e.target===o)c();});'+
+    'box.appendChild(big);o.appendChild(box);o.appendChild(x);document.body.appendChild(o);document.addEventListener("keydown",k);x.focus();});'+
+    '})();<\/script>';
+}
+function fillEmbed(){
+  const mode = document.querySelector("input[name=emMode]:checked").value;
+  $("#embedCode").value = embedSnippet(mode,embedTheme);
+}
+document.querySelectorAll("input[name=emMode]").forEach(r=>r.onchange=fillEmbed);
+async function doExport(kind){
+  const theme = $("#chkLight").checked ? "light" : curTheme();
+  if(kind==="html"){ download(new Blob([embedPage(theme)],{type:"text/html"}),slug()+".html"); toast("HTML-sida exporterad"); return; }
+  if(kind==="embed"){
+    embedTheme = theme; fillEmbed();
+    $("#dlgEmbed").showModal(); return;
+  }
+  if(kind==="xlsx"){
+    try{
+      if(!window.ExcelJS) throw new Error("Excel-biblioteket kunde inte laddas (internet krävs)");
+      const toDate = iso => { const [y,m,d]=iso.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+      const wkOf = iso => { const d=toDate(iso), dn=(d.getUTCDay()+6)%7, t=new Date(d.getTime()+(3-dn)*864e5);
+        return Math.floor((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5/7)+1; };
+      const wb=new ExcelJS.Workbook(); wb.creator="Årshjul"; wb.created=new Date();
+      const ws=wb.addWorksheet("Aktiviteter",{views:[{state:"frozen",ySplit:1}]});
+      ws.columns=[{header:"Aktivitet",key:"t",width:34},{header:"Ring",key:"r",width:20},{header:"Start",key:"s",width:13},{header:"Slut",key:"e",width:13},
+        {header:"Startvecka",key:"sw",width:12},{header:"Slutvecka",key:"ew",width:12},{header:"Antal dagar",key:"n",width:12},
+        {header:"Ansvarig",key:"o",width:22},{header:"Anteckningar",key:"nt",width:60},{header:"Återkommande",key:"rc",width:15}];
+      const acts=sortedActs();
+      acts.forEach((a,i)=>{
+        const row=ws.addRow({t:a.title,r:a.ring,s:toDate(a.start),e:toDate(a.end),sw:wkOf(a.start),ew:wkOf(a.end),
+          n:{formula:`D${i+2}-C${i+2}+1`},o:a.owner||"",nt:a.notes||"",rc:a.recur!==false?"Ja":"Nej"});
+        row.alignment={vertical:"top",wrapText:true};
+        const ring=S.rings.find(r=>r.id===a.ringId), col=(a.color||ring?.color||"#888888").slice(1).toUpperCase();
+        row.getCell("t").border={left:{style:"thick",color:{argb:"FF"+col}}};
+        ["s","e"].forEach(k=>row.getCell(k).numFmt="yyyy-mm-dd");
+      });
+      const hr=ws.getRow(1); hr.font={bold:true,color:{argb:"FFFFFFFF"}}; hr.height=22;
+      hr.eachCell(c=>{ c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF37474F"}}; c.alignment={vertical:"middle"}; });
+      ws.autoFilter={from:"A1",to:`J${Math.max(2,acts.length+1)}`};
+      const wr=wb.addWorksheet("Ringar");
+      wr.columns=[{header:"Ring",key:"n",width:26},{header:"Färg",key:"c",width:14},{header:"Antal aktiviteter",key:"k",width:18}];
+      S.rings.forEach((r,i)=>{ wr.addRow({n:r.name,c:r.color,k:{formula:`COUNTIF(Aktiviteter!B:B,A${i+2})`}});
+        wr.getCell(`B${i+2}`).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+r.color.slice(1).toUpperCase()}};
+        wr.getCell(`B${i+2}`).font={color:{argb:lum(r.color)>.35?"FF111111":"FFFFFFFF"}}; });
+      wr.getRow(1).font={bold:true};
+      const buf=await wb.xlsx.writeBuffer();
+      download(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),slug()+".xlsx");
+      toast("Excel exporterad");
+    }catch(err){ console.error(err); toast("Exporten misslyckades: "+(err.message||"okänt fel")); }
+    return;
+  }
+  try{
+    toast("Skapar export …");
+    const canvas = await wheelCanvas(theme,2000);
+    if(kind==="jpg"){
+      canvas.toBlob(b=>{ download(b,slug()+".jpg"); toast("JPG exporterad"); },"image/jpeg",.93);
+    } else if(kind==="pdf"){
+      if(!window.jspdf) throw new Error("PDF-biblioteket kunde inte laddas (internet krävs)");
+      const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+      const T=THEMES[theme]; const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+      const bg=()=>{ doc.setFillColor(...hexRGB(T.bg)); doc.rect(0,0,297,210,"F"); };
+      bg(); doc.addImage(canvas.toDataURL("image/jpeg",.92),"JPEG",(297-196)/2,7,196,196);
+      const txt=hexRGB(T.text), mut=hexRGB(T.muted);
+      if($("#chkMonths").checked){
+        for(let m=0;m<12;m++){
+          toast(`Skapar ${MONTHS[m].toLowerCase()} …`);
+          const mc = await wheelCanvas(theme,1400,m);
+          doc.addPage(); bg();
+          doc.setFont("helvetica","bold"); doc.setFontSize(20); doc.setTextColor(...txt);
+          doc.text(`${MONTHS[m]} ${S.year}`,12,16);
+          doc.addImage(mc.toDataURL("image/jpeg",.9),"JPEG",8,22,180,180);
+          let ly=26; const list=monthActs(m);
+          doc.setFontSize(10);
+          if(!list.length){ doc.setFont("helvetica","normal"); doc.setTextColor(...mut); doc.text("Inga aktiviteter denna månad",192,ly); }
+          for(let i=0;i<list.length;i++){
+            const a=list[i];
+            doc.setFont("helvetica","bold"); const tl=doc.splitTextToSize(a.title,90);
+            doc.setFont("helvetica","normal"); const meta=doc.splitTextToSize(`${a.start} – ${a.end} · ${a.ring}${a.owner?" · "+a.owner:""}`,90);
+            const h=(tl.length+meta.length)*4.4+3;
+            if(ly+h>204){ doc.setTextColor(...mut); doc.text(`+ ${list.length-i} till (se tabellen)`,192,ly); break; }
+            doc.setFillColor(...hexRGB(a.col)); doc.rect(190,ly-3,2.5,h-2,"F");
+            doc.setFont("helvetica","bold"); doc.setTextColor(...txt); doc.text(tl,195,ly);
+            doc.setFont("helvetica","normal"); doc.setTextColor(...mut); doc.text(meta,195,ly+tl.length*4.4);
+            ly+=h+1;
+          }
+        }
+      }
+      const cols=[["Period",12,36],["Aktivitet",50,56],["Ring",108,32],["Ansvarig",142,38],["Anteckningar",184,100]];
+      let y=0;
+      const header=()=>{ doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(...txt);
+        cols.forEach(c=>doc.text(c[0],c[1],y)); y+=2; doc.setDrawColor(...hexRGB(T.line)); doc.line(12,y,285,y); y+=5; doc.setFont("helvetica","normal"); };
+      const newPage=(first)=>{ doc.addPage(); bg(); doc.setTextColor(...txt); y=16;
+        if(first){ doc.setFontSize(18); doc.text(`${S.title} ${S.year} – aktiviteter`,12,y); y+=10; }
+        header(); };
+      newPage(true);
+      doc.setFontSize(9);
+      sortedActs().forEach(a=>{
+        const cells=[a.start+" – "+a.end,a.title,a.ring,a.owner||"",a.notes||""].map((t,i)=>doc.splitTextToSize(t,cols[i][2]-2));
+        const n=Math.max(...cells.map(c=>c.length),1), h=n*4.4+2.5;
+        if(y+h>203){ newPage(false); doc.setFontSize(9); }
+        cells.forEach((lines,i)=>{ doc.setTextColor(...(i===4?mut:txt)); doc.text(lines,cols[i][1],y); });
+        y+=h-1; doc.setDrawColor(...hexRGB(T.line)); doc.setLineWidth(.1); doc.line(12,y,285,y); y+=4.5;
+      });
+      doc.save(slug()+".pdf"); toast("PDF exporterad");
+    } else {
+      if(!window.PptxGenJS) throw new Error("PowerPoint-biblioteket kunde inte laddas (internet krävs)");
+      const p=new PptxGenJS(); p.layout="LAYOUT_WIDE"; const T=THEMES[theme], bgc=T.bg.slice(1), tc=T.text.slice(1);
+      let s=p.addSlide(); s.background={color:bgc};
+      s.addImage({data:canvas.toDataURL("image/jpeg",.92),x:0.3,y:0.25,w:7,h:7});
+      s.addText(S.title,{x:7.7,y:0.8,w:5.2,h:1,fontSize:30,bold:true,color:tc,fontFace:"Calibri"});
+      s.addText(String(S.year),{x:7.7,y:1.7,w:5.2,h:0.7,fontSize:24,color:T.muted.slice(1),fontFace:"Calibri"});
+      s.addText(S.rings.map(r=>({text:r.name,options:{color:r.color.slice(1),bullet:true,breakLine:true}})),{x:7.7,y:2.8,w:5.2,h:3,fontSize:16,fontFace:"Calibri",valign:"top"});
+      const hdr=t=>({text:t,options:{bold:true,color:tc,fill:{color:T.month.slice(1)},valign:"top"}});
+      const head=["Period","Aktivitet","Ring","Ansvarig","Anteckningar"].map(hdr);
+      if($("#chkMonths").checked){
+        for(let m=0;m<12;m++){
+          toast(`Skapar ${MONTHS[m].toLowerCase()} …`);
+          const mc = await wheelCanvas(theme,1400,m), list=monthActs(m), chunks=[];
+          for(let i=0;i<list.length;i+=12) chunks.push(list.slice(i,i+12));
+          if(!chunks.length) chunks.push([]);
+          const mimg = mc.toDataURL("image/jpeg",.9);
+          chunks.forEach((rows,ci)=>{
+            const sl=p.addSlide(); sl.background={color:bgc};
+            sl.addImage({data:mimg,x:0.3,y:0.3,w:6.9,h:6.9});
+            sl.addText(`${MONTHS[m]} ${S.year}`+(ci?" (forts.)":""),{x:7.5,y:0.3,w:5.5,h:0.7,fontSize:26,bold:true,color:tc,fontFace:"Calibri"});
+            if(!rows.length){
+              sl.addText("Inga aktiviteter denna månad",{x:7.5,y:1.2,w:5.5,h:0.5,fontSize:14,color:T.muted.slice(1),fontFace:"Calibri"});
+            } else {
+              const body=rows.map(a=>[
+                {text:"",options:{fill:{color:a.col.slice(1)}}},
+                {text:fmt(a.start)+" – "+fmt(a.end),options:{color:tc,valign:"top"}},
+                {text:a.title+(a.owner?" ("+a.owner+")":""),options:{color:tc,valign:"top"}},
+                {text:a.ring,options:{color:tc,valign:"top"}}]);
+              sl.addTable([["","Period","Aktivitet","Ring"].map(hdr),...body],{x:7.5,y:1.1,w:5.5,colW:[0.15,1.5,2.5,1.35],fontSize:11,fontFace:"Calibri",border:{type:"solid",color:T.line.slice(1),pt:0.5}});
+            }
+          });
+        }
+      }
+      const acts=sortedActs(), pages=[[]]; let used=0;
+      acts.forEach(a=>{
+        const lines=Math.max(1,Math.ceil((a.notes||"").length/46),Math.ceil(a.title.length/26),Math.ceil((a.owner||"").length/16))+(a.notes?(a.notes.split("\n").length-1):0);
+        if(used+lines+.6>21 && pages[pages.length-1].length){ pages.push([]); used=0; }
+        used+=lines+.6;
+        pages[pages.length-1].push([a.start+" – "+a.end,a.title,a.ring,a.owner||"",a.notes||""].map(t=>({text:t,options:{color:tc,valign:"top"}})));
+      });
+      pages.forEach((rows,i)=>{
+        const sl=p.addSlide(); sl.background={color:bgc};
+        sl.addText("Aktiviteter"+(i?" (forts.)":""),{x:0.5,y:0.3,w:12,h:0.6,fontSize:26,bold:true,color:tc,fontFace:"Calibri"});
+        sl.addTable([head,...rows],{x:0.5,y:1.1,w:12.3,colW:[1.9,3,1.6,1.8,4],fontSize:11,fontFace:"Calibri",border:{type:"solid",color:T.line.slice(1),pt:0.5}});
+      });
+      await p.writeFile({fileName:slug()+".pptx"}); toast("PowerPoint exporterad");
+    }
+  }catch(err){ console.error(err); toast("Exporten misslyckades: "+(err.message||"okänt fel")); }
+}
+
+/* ---------- Skapa nästa år ---------- */
+const isoMon1 = y => { const d=Date.UTC(y,0,4); return d-((new Date(d).getUTCDay()+6)%7)*864e5; };
+function shiftDate(iso,mode,from,to){
+  const [Y,M,D]=iso.split("-").map(Number);
+  if(mode==="week") return new Date(Date.UTC(Y,M-1,D)+(isoMon1(to)-isoMon1(from))).toISOString().slice(0,10);
+  const ny=Y+to-from, nd=(M===2&&D===29&&daysInYear(ny)!==366)?28:D;
+  return `${ny}-${String(M).padStart(2,"0")}-${String(nd).padStart(2,"0")}`;
+}
+function openNext(){
+  $("#nYear").value = S.year+1;
+  const html = S.rings.map(r=>{
+    const items = S.activities.filter(a=>a.ringId===r.id).sort((a,b)=>a.start.localeCompare(b.start));
+    if(!items.length) return "";
+    return `<div class="hint" style="margin:10px 0 2px"><span class="dot" style="background:${r.color};display:inline-block;margin-right:6px"></span>${esc(r.name)}</div>`+
+      items.map(a=>`<label class="chk"><input type="checkbox" data-id="${a.id}" data-rec="${a.recur!==false?1:0}" ${a.recur!==false?"checked":""}> <span>${esc(a.title)} <small>${fmt(a.start)} – ${fmt(a.end)}</small></span></label>`).join("");
+  }).join("");
+  $("#nList").innerHTML = html || `<p class="hint">Det finns inga aktiviteter att kopiera.</p>`;
+  $("#dlgNext").showModal();
+}
+const nBoxes = () => [...document.querySelectorAll("#nList input[type=checkbox]")];
+$("#btnNext").onclick = openNext;
+$("#nCancel").onclick = () => $("#dlgNext").close();
+$("#nAll").onclick = () => nBoxes().forEach(b=>b.checked=true);
+$("#nNone").onclick = () => nBoxes().forEach(b=>b.checked=false);
+$("#nRec").onclick = () => nBoxes().forEach(b=>b.checked=b.dataset.rec==="1");
+$("#nOk").onclick = () => {
+  const to=+$("#nYear").value, from=S.year;
+  if(!(to>=1970&&to<=2200)||to===from){ toast("Välj ett annat år än det nuvarande"); return; }
+  const mode=document.querySelector("input[name=nmode]:checked").value;
+  const ids=new Set(nBoxes().filter(b=>b.checked).map(b=>b.dataset.id));
+  if(!ids.size && !confirm("Inga aktiviteter är valda. Skapa ett tomt hjul för "+to+"?")) return;
+  if($("#nBackup").checked) download(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),slug()+".json");
+  const keepO=$("#nOwner").checked, keepN=$("#nNotes").checked;
+  S={...S,year:to,activities:S.activities.filter(a=>ids.has(a.id)).map(a=>({...a,id:uid(),
+    start:shiftDate(a.start,mode,from,to),end:shiftDate(a.end,mode,from,to),
+    owner:keepO?a.owner:"",notes:keepN?a.notes:""}))};
+  $("#dlgNext").close(); render();
+  toast(`${ids.size} aktiviteter flyttades till ${to}`);
+};
+
+/* ---------- Töm årshjul ---------- */
+$("#btnClear").onclick = () => {
+  const r=S.rings.length, a=S.activities.length;
+  if(!r && !a){ toast("Årshjulet är redan tomt"); return; }
+  $("#clearInfo").textContent = `Alla ${r} ringar och ${a} aktiviteter i "${S.title}" ${S.year} tas bort.`;
+  $("#dlgClear").showModal();
+};
+$("#clearCancel").onclick = () => $("#dlgClear").close();
+$("#clearOk").onclick = () => {
+  if($("#clearBackup").checked) download(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),slug()+".json");
+  S.rings=[]; S.activities=[];
+  $("#dlgClear").close(); render(); toast("Årshjulet har tömts");
+};
+
+applyTheme();
+render();
+$("#embedClose").onclick = () => $("#dlgEmbed").close();
+$("#embedCopy").onclick = async () => {
+  const t=$("#embedCode"); t.select();
+  try{ await navigator.clipboard.writeText(t.value); }catch(e){ document.execCommand("copy"); }
+  toast("Koden kopierades");
+};
+</script>
+</body>
+</html>
